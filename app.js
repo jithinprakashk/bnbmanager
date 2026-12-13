@@ -51,8 +51,8 @@ function openBooking(date,b){
  $("modalTitle").textContent=b?"Edit booking":"New booking";
  $("selectedDateLabel").textContent=`${property} · ${fmt(selectedDate)}`;
  $("guestName").value=b?.guest_name||"";$("days").value=b?.days||1;$("amount").value=b?.amount??"";
- $("numberOfPeople").value=b?.number_of_people??"";$("advancePaid").value=b?.advance_paid??"";$("remainingAmount").value=b?.remaining_amount??"";
- $("fullyPaid").checked=b?Number(b.advance_paid||0)>0&&Number(b.advance_paid||0)>=Number(b.amount||0):false;
+ $("numberOfPeople").value=b?.number_of_people??"";$("advancePaid").value=b?.advance_paid??"";$("fullyPaid").checked=b?Number(b.advance_paid||0)>0&&Number(b.advance_paid||0)>=Number(b.amount||0):false;
+ syncRemainingAmount();
  $("phone").value=b?.phone||"";$("notes").value=b?.notes||"";
  $("deleteBooking").classList.toggle("hidden",!b);setError("bookingError","");
  $("bookingModal").classList.remove("hidden");setTimeout(()=>$("guestName").focus(),100);
@@ -63,9 +63,9 @@ async function saveBooking(e){
  const days=Number($("days").value),amount=Number($("amount").value);
  const numberOfPeople=$("numberOfPeople").value=== ""?null:Number($("numberOfPeople").value);
  const advancePaid=$("advancePaid").value=== ""?null:Number($("advancePaid").value);
- const remainingAmount=$("remainingAmount").value=== ""?null:Number($("remainingAmount").value);
+ const remainingAmount=amount-Math.min(Number(advancePaid)||0,amount);
  if(!days||days<1||days>365||amount<0){setError("bookingError","Enter a valid number of days and amount.");return}
- if((numberOfPeople!==null&&(numberOfPeople<1||numberOfPeople>100))||(advancePaid!==null&&advancePaid<0)||(remainingAmount!==null&&remainingAmount<0)){setError("bookingError","Enter valid optional payment and guest values.");return}
+ if((numberOfPeople!==null&&(numberOfPeople<1||numberOfPeople>100))||(advancePaid!==null&&(advancePaid<0||advancePaid>amount))||(remainingAmount<0)){setError("bookingError","Enter valid optional payment and guest values. Advance paid cannot exceed the total amount.");return}
  const payload={property,start_date:selectedDate,days,guest_name:$("guestName").value.trim(),phone:$("phone").value.trim()||null,notes:$("notes").value.trim()||null,amount,number_of_people:numberOfPeople,advance_paid:advancePaid,remaining_amount:remainingAmount};
  if(!payload.guest_name){setError("bookingError","Guest name is required.");return}
  const end=new Date(selectedDate+"T00:00:00");end.setDate(end.getDate()+days-1);const occupied=[];
@@ -134,14 +134,20 @@ $("clearFilters").onclick=()=>{$("monthFilter").value="";$("propertyFilter").val
 $("exportCsv").onclick=exportCsv;$("bookingForm").addEventListener("submit",saveBooking);$("deleteBooking").onclick=deleteBooking;
 ["closeModal","cancelModal"].forEach(id=>$(id).onclick=closeModal);$("bookingModal").addEventListener("click",e=>{if(e.target===$("bookingModal"))closeModal()});
 
+function syncRemainingAmount(){
+ const amount=Number($("amount").value)||0;
+ const advance=Number($("advancePaid").value)||0;
+ $("remainingAmount").value=amount-Math.min(Math.max(advance,0),amount);
+}
 function syncFullyPaid(){
  if(!$("fullyPaid").checked)return;
  const amount=Number($("amount").value)||0;
  $("advancePaid").value=amount?String(amount):"";
- $("remainingAmount").value="0";
+ syncRemainingAmount();
 }
-$("fullyPaid").addEventListener("change",syncFullyPaid);
-$("amount").addEventListener("input",()=>{if($("fullyPaid").checked)syncFullyPaid()});
+$("fullyPaid").addEventListener("change",()=>{syncFullyPaid();syncRemainingAmount()});
+$("amount").addEventListener("input",()=>{if($("fullyPaid").checked)syncFullyPaid();else syncRemainingAmount()});
+$("advancePaid").addEventListener("input",()=>{syncRemainingAmount();if((Number($("advancePaid").value)||0)!==(Number($("amount").value)||0))$("fullyPaid").checked=false});
 const cleaningChargeDefaults={"Cleaning charge GF":500,"Cleaning charge FF":400,"Outside cleaning":1000,"Daily cleaning charge":2000};
 $("expenseCategory").addEventListener("change",()=>{$("expenseAmount").value=cleaningChargeDefaults[$("expenseCategory").value]||""});
 $("expenseForm").addEventListener("submit",async e=>{

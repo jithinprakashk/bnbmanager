@@ -62,10 +62,10 @@
 <div id="bookingModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
  <form id="bookingForm" class="dialog">
   <div class="dialog-head"><div><p class="eyebrow">BOOKING DETAILS</p><h2 id="modalTitle">Add booking</h2><p id="selectedDateLabel" class="muted"></p></div><button type="button" id="closeModal" class="icon-btn">×</button></div>
-  <label>Guest name<input id="guestName" required maxlength="120" placeholder="Guest full name"></label>
-  <div class="two-col"><label>Number of days<input id="days" type="number" min="1" max="365" value="1" required></label><label>Number of people <span class="muted">(optional)</span><input id="numberOfPeople" type="number" min="1" max="100" placeholder="0"></label></div>
-  <div class="two-col"><label>Amount to be paid (₹)<input id="amount" type="number" min="0" step="0.01" required placeholder="0"></label><label>Phone number <span class="muted">(optional)</span><input id="phone" type="tel" maxlength="30" placeholder="Phone number"></label></div>
-  <div class="two-col"><label>Advance paid (₹) <span class="muted">(optional)</span><input id="advancePaid" type="number" min="0" step="0.01" placeholder="0"></label><label>Remaining amount (₹) <span class="muted">(optional)</span><input id="remainingAmount" type="number" min="0" step="0.01" placeholder="0"></label></div>
+  <label>Guest name *<input id="guestName" required maxlength="120" placeholder="Guest full name"></label>
+  <div class="two-col"><label>Number of days *<input id="days" type="number" min="1" max="365" value="1" required></label><label>Number of people<input id="numberOfPeople" type="number" min="1" max="100" placeholder="0"></label></div>
+  <div class="two-col"><label>Amount to be paid (₹) *<input id="amount" type="number" min="0" step="0.01" required placeholder="0"></label><label>Phone number<input id="phone" type="tel" maxlength="30" placeholder="Phone number"></label></div>
+  <div class="two-col"><label>Advance paid (₹)<input id="advancePaid" type="number" min="0" step="0.01" placeholder="0"></label><label>Remaining amount (₹)<input id="remainingAmount" type="number" readonly tabindex="-1" placeholder="0"></label></div>
   <label class="check-label"><input id="fullyPaid" type="checkbox"> Fully paid - advance equals the full amount</label>
   <label>Additional information<textarea id="notes" rows="3" placeholder="Any notes about this stay..."></textarea></label>
   <p id="bookingError" class="error"></p><div class="dialog-actions"><button type="button" id="deleteBooking" class="danger-btn hidden">Delete</button><span class="spacer"></span><button type="button" id="cancelModal" class="secondary">Cancel</button><button type="submit" class="primary">Save booking</button></div>
