@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f8fa"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>B&B Manager</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="login" class="login-wrap">
+  <form id="loginForm" class="login-card">
+    <div class="brand-mark">B&B</div><p class="eyebrow">PROPERTY MANAGEMENT</p>
+    <h1>Welcome back</h1><p class="muted">Sign in to manage your stays and revenue.</p>
+    <label>Email<input id="email" type="email" autocomplete="username" required placeholder="you@example.com"></label>
+    <label>Password<input id="password" type="password" autocomplete="current-password" required placeholder="Your password"></label>
+    <button class="primary full" type="submit">Sign in</button><p id="loginError" class="error"></p>
+  </form>
+</div>
+<div id="app" class="app hidden">
+  <header class="topbar">
+    <div><p class="eyebrow">PROPERTY MANAGEMENT</p><h1>B&B Manager</h1></div>
+    <div class="topbar-actions">
+      <button id="themeToggle" class="icon-btn" aria-label="Switch to dark mode" title="Switch theme"><span id="themeIcon">☾</span></button>
+      <button id="logout" class="icon-btn" aria-label="Sign out" title="Sign out">↗</button>
+    </div>
+  </header>
+  <nav class="tabs"><button class="tab active" data-page="bookings">Bookings</button><button class="tab" data-page="revenue">Revenue</button></nav>
+  <main>
+    <section id="bookingsPage" class="page">
+      <div class="section-head"><div><h2>Bookings calendar</h2><p class="muted">Press and hold a date to add a stay.</p></div></div>
+      <div class="property-switch"><button class="property active" data-property="Ground Floor">Ground Floor</button><button class="property" data-property="First Floor">First Floor</button></div>
+      <div class="calendar-card">
+        <div class="month-nav"><button id="prevMonth" class="icon-btn">‹</button><div><h3 id="monthTitle">Month Year</h3><p class="muted">Your availability at a glance</p></div><button id="nextMonth" class="icon-btn">›</button></div>
+        <div class="calendar-weekdays"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+        <div id="calendar" class="calendar-grid"></div>
+        <div class="legend"><span><i class="dot red"></i>Booked</span><span><i class="dot today-dot"></i>Today</span><span><i class="dot"></i>Available</span></div>
+      </div>
+      <div class="hint"><span>↗</span> Long-press any date to add a booking. Tap a red date to view or edit the booking.</div>
+      <div id="upcoming" class="upcoming"></div>
+    </section>
+    <section id="revenuePage" class="page hidden">
+      <div class="section-head"><div><h2>Revenue overview</h2><p class="muted">Track bookings and amounts due.</p></div></div>
+      <div class="filter-card">
+        <div class="filter-row"><label>Month<select id="monthFilter"><option value="">All months</option></select></label><label>Property<select id="propertyFilter"><option value="All">All properties</option><option>Ground Floor</option><option>First Floor</option></select></label></div>
+        <div class="filter-row"><label>From date<input id="fromDate" type="date"></label><label>To date<input id="toDate" type="date"></label></div>
+        <button id="clearFilters" class="secondary full">Clear filters</button>
+      </div>
+      <div class="stats-grid"><div class="stat-card"><p class="muted">Total booking amount</p><h2 id="totalAmount">₹0</h2></div><div class="stat-card"><p class="muted">Bookings</p><h2 id="bookingCount">0</h2></div></div>
+      <div class="table-card"><div class="table-title"><h3>Booking records</h3><button id="exportCsv" class="text-btn">Export CSV ↓</button></div><div class="table-scroll"><table><thead><tr><th>Stay</th><th>Guest / Property</th><th class="right">Amount</th></tr></thead><tbody id="revenueRows"></tbody></table></div><p id="emptyRevenue" class="empty hidden">No bookings match these filters.</p></div>
+    </section>
+  </main>
+  <footer>Secure cloud sync · Supabase</footer>
+</div>
+<div id="bookingModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+ <form id="bookingForm" class="dialog">
+  <div class="dialog-head"><div><p class="eyebrow">BOOKING DETAILS</p><h2 id="modalTitle">Add booking</h2><p id="selectedDateLabel" class="muted"></p></div><button type="button" id="closeModal" class="icon-btn">×</button></div>
+  <label>Guest name<input id="guestName" required maxlength="120" placeholder="Guest full name"></label>
+  <div class="two-col"><label>Number of days<input id="days" type="number" min="1" max="365" value="1" required></label><label>Amount to be paid (₹)<input id="amount" type="number" min="0" step="0.01" required placeholder="0"></label></div>
+  <label>Phone number <span class="muted">(optional)</span><input id="phone" type="tel" maxlength="30" placeholder="Phone number"></label>
+  <label>Additional information<textarea id="notes" rows="3" placeholder="Any notes about this stay..."></textarea></label>
+  <p id="bookingError" class="error"></p><div class="dialog-actions"><button type="button" id="deleteBooking" class="danger-btn hidden">Delete</button><span class="spacer"></span><button type="button" id="cancelModal" class="secondary">Cancel</button><button type="submit" class="primary">Save booking</button></div>
+ </form>
+</div>
+<div id="toast" class="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js"></script>
+</body></html>
