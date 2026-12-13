@@ -46,7 +46,14 @@
         <div class="filter-row"><label>From date<input id="fromDate" type="date"></label><label>To date<input id="toDate" type="date"></label></div>
         <button id="clearFilters" class="secondary full">Clear filters</button>
       </div>
-      <div class="stats-grid"><div class="stat-card"><p class="muted">Total booking amount</p><h2 id="totalAmount">₹0</h2></div><div class="stat-card"><p class="muted">Bookings</p><h2 id="bookingCount">0</h2></div></div>
+      <form id="expenseForm" class="filter-card expense-card">
+        <div class="section-head"><div><h3>Add expense</h3></div></div>
+        <div class="filter-row"><label>Expense category<select id="expenseCategory" required><option>Cleaning charge GF</option><option>Cleaning charge FF</option><option>Outside cleaning</option><option>Daily cleaning charge</option></select></label><label>Date<input id="expenseDate" type="date" required></label></div>
+        <div class="filter-row"><label>Amount (₹)<input id="expenseAmount" type="number" min="0" step="0.01" required value="500" placeholder="0"></label><span></span></div>
+        <p id="expenseError" class="error"></p><button class="primary full" type="submit">Save expense</button>
+      </form>
+      <div class="stats-grid expense-stats"><div class="stat-card"><p class="muted">Total booking amount</p><h2 id="totalAmount">₹0</h2></div><div class="stat-card"><p class="muted">Expenses</p><h2 id="expenseTotal">₹0</h2></div><div class="stat-card"><p class="muted">Net revenue</p><h2 id="netRevenue">₹0</h2></div><div class="stat-card"><p class="muted">Bookings</p><h2 id="bookingCount">0</h2></div></div>
+      <div class="table-card expense-list-card"><div class="table-title"><h3>Expense records</h3></div><div id="expenseRows"></div></div>
       <div class="table-card"><div class="table-title"><h3>Booking records</h3><button id="exportCsv" class="text-btn">Download full history CSV ↓</button></div><div class="table-scroll"><table><thead><tr><th>Stay</th><th>Guest / Property</th><th class="right">Amount</th></tr></thead><tbody id="revenueRows"></tbody></table></div><p id="emptyRevenue" class="empty hidden">No bookings match these filters.</p></div>
     </section>
   </main>
@@ -56,8 +63,10 @@
  <form id="bookingForm" class="dialog">
   <div class="dialog-head"><div><p class="eyebrow">BOOKING DETAILS</p><h2 id="modalTitle">Add booking</h2><p id="selectedDateLabel" class="muted"></p></div><button type="button" id="closeModal" class="icon-btn">×</button></div>
   <label>Guest name<input id="guestName" required maxlength="120" placeholder="Guest full name"></label>
-  <div class="two-col"><label>Number of days<input id="days" type="number" min="1" max="365" value="1" required></label><label>Amount to be paid (₹)<input id="amount" type="number" min="0" step="0.01" required placeholder="0"></label></div>
-  <label>Phone number <span class="muted">(optional)</span><input id="phone" type="tel" maxlength="30" placeholder="Phone number"></label>
+  <div class="two-col"><label>Number of days<input id="days" type="number" min="1" max="365" value="1" required></label><label>Number of people <span class="muted">(optional)</span><input id="numberOfPeople" type="number" min="1" max="100" placeholder="0"></label></div>
+  <div class="two-col"><label>Amount to be paid (₹)<input id="amount" type="number" min="0" step="0.01" required placeholder="0"></label><label>Phone number <span class="muted">(optional)</span><input id="phone" type="tel" maxlength="30" placeholder="Phone number"></label></div>
+  <div class="two-col"><label>Advance paid (₹) <span class="muted">(optional)</span><input id="advancePaid" type="number" min="0" step="0.01" placeholder="0"></label><label>Remaining amount (₹) <span class="muted">(optional)</span><input id="remainingAmount" type="number" min="0" step="0.01" placeholder="0"></label></div>
+  <label class="check-label"><input id="fullyPaid" type="checkbox"> Fully paid - advance equals the full amount</label>
   <label>Additional information<textarea id="notes" rows="3" placeholder="Any notes about this stay..."></textarea></label>
   <p id="bookingError" class="error"></p><div class="dialog-actions"><button type="button" id="deleteBooking" class="danger-btn hidden">Delete</button><span class="spacer"></span><button type="button" id="cancelModal" class="secondary">Cancel</button><button type="submit" class="primary">Save booking</button></div>
  </form>

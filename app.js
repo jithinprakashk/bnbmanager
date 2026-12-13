@@ -2,17 +2,22 @@ const cfg=window.BNB_CONFIG||{};
 const configured=cfg.SUPABASE_URL&&!cfg.SUPABASE_URL.startsWith("YOUR_")&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_ANON_KEY.startsWith("YOUR_");
 const sb=configured?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
 const $=id=>document.getElementById(id);
-let currentUser=null,property="Ground Floor",viewDate=new Date(),bookings=[],editingId=null,selectedDate=null,holdTimer=null,holdTriggered=false;
+let currentUser=null,property="Ground Floor",viewDate=new Date(),bookings=[],expenses=[],editingId=null,selectedDate=null,holdTimer=null,holdTriggered=false;
 const fmt=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
 const iso=d=>{const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`};
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(Number(n)||0);
 function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2400)}
 function setError(id,s){$(id).textContent=s||""}
-function showApp(){ $("login").classList.add("hidden");$("app").classList.remove("hidden");loadBookings(); }
+function showApp(){ $("login").classList.add("hidden");$("app").classList.remove("hidden");loadBookings();loadExpenses(); }
 async function loadBookings(){
  const {data,error}=await sb.from("bookings").select("*").order("start_date");
  if(error){toast("Could not load bookings: "+error.message);return}
  bookings=data||[];renderCalendar();renderUpcoming();renderRevenue();
+}
+async function loadExpenses(){
+ const {data,error}=await sb.from("expenses").select("*").order("expense_date",{ascending:false});
+ if(error){toast("Could not load expenses: "+error.message);return}
+ expenses=data||[];renderRevenue();
 }
 function nights(b){return Math.max(1,Number(b.days)||1)}
 function datesFor(b){const a=[];const start=new Date(b.start_date+"T00:00:00");for(let i=0;i<nights(b);i++){const d=new Date(start);d.setDate(d.getDate()+i);a.push(iso(d))}return a}
@@ -46,6 +51,8 @@ function openBooking(date,b){
  $("modalTitle").textContent=b?"Edit booking":"New booking";
  $("selectedDateLabel").textContent=`${property} · ${fmt(selectedDate)}`;
  $("guestName").value=b?.guest_name||"";$("days").value=b?.days||1;$("amount").value=b?.amount??"";
+ $("numberOfPeople").value=b?.number_of_people??"";$("advancePaid").value=b?.advance_paid??"";$("remainingAmount").value=b?.remaining_amount??"";
+ $("fullyPaid").checked=b?Number(b.advance_paid||0)>0&&Number(b.advance_paid||0)>=Number(b.amount||0):false;
  $("phone").value=b?.phone||"";$("notes").value=b?.notes||"";
  $("deleteBooking").classList.toggle("hidden",!b);setError("bookingError","");
  $("bookingModal").classList.remove("hidden");setTimeout(()=>$("guestName").focus(),100);
@@ -54,8 +61,12 @@ function closeModal(){$("bookingModal").classList.add("hidden");editingId=null}
 async function saveBooking(e){
  e.preventDefault();setError("bookingError","");
  const days=Number($("days").value),amount=Number($("amount").value);
+ const numberOfPeople=$("numberOfPeople").value=== ""?null:Number($("numberOfPeople").value);
+ const advancePaid=$("advancePaid").value=== ""?null:Number($("advancePaid").value);
+ const remainingAmount=$("remainingAmount").value=== ""?null:Number($("remainingAmount").value);
  if(!days||days<1||days>365||amount<0){setError("bookingError","Enter a valid number of days and amount.");return}
- const payload={property,start_date:selectedDate,days,guest_name:$("guestName").value.trim(),phone:$("phone").value.trim()||null,notes:$("notes").value.trim()||null,amount};
+ if((numberOfPeople!==null&&(numberOfPeople<1||numberOfPeople>100))||(advancePaid!==null&&advancePaid<0)||(remainingAmount!==null&&remainingAmount<0)){setError("bookingError","Enter valid optional payment and guest values.");return}
+ const payload={property,start_date:selectedDate,days,guest_name:$("guestName").value.trim(),phone:$("phone").value.trim()||null,notes:$("notes").value.trim()||null,amount,number_of_people:numberOfPeople,advance_paid:advancePaid,remaining_amount:remainingAmount};
  if(!payload.guest_name){setError("bookingError","Guest name is required.");return}
  const end=new Date(selectedDate+"T00:00:00");end.setDate(end.getDate()+days-1);const occupied=[];
  for(let i=0;i<days;i++){const d=new Date(selectedDate+"T00:00:00");d.setDate(d.getDate()+i);occupied.push(iso(d))}
@@ -80,17 +91,32 @@ function filtered(){
  if(from)rows=rows.filter(b=>b.start_date>=from);if(to)rows=rows.filter(b=>b.start_date<=to);
  return rows.sort((a,b)=>b.start_date.localeCompare(a.start_date));
 }
+function filteredExpenses(){
+ let rows=[...expenses],m=$("monthFilter").value,from=$("fromDate").value,to=$("toDate").value;
+ if(m)rows=rows.filter(e=>e.expense_date.startsWith(m));
+ if(from)rows=rows.filter(e=>e.expense_date>=from);if(to)rows=rows.filter(e=>e.expense_date<=to);
+ return rows.sort((a,b)=>b.expense_date.localeCompare(a.expense_date));
+}
+async function deleteExpense(id){
+ if(!confirm("Delete this expense?"))return;
+ const {error}=await sb.from("expenses").delete().eq("id",id);
+ if(error){toast("Could not delete expense: "+error.message);return}
+ await loadExpenses();toast("Expense deleted");
+}
 function renderRevenue(){
- const rows=filtered();$("totalAmount").textContent=money(rows.reduce((s,b)=>s+Number(b.amount||0),0));$("bookingCount").textContent=rows.length;
+ const rows=filtered();const bookingTotal=rows.reduce((s,b)=>s+Number(b.amount||0),0);const expenseRows=filteredExpenses();const expenseTotal=expenseRows.reduce((s,e)=>s+Number(e.amount||0),0);
+ $("totalAmount").textContent=money(bookingTotal);$("expenseTotal").textContent=money(expenseTotal);$("netRevenue").textContent=money(bookingTotal-expenseTotal);$("bookingCount").textContent=rows.length;
  $("revenueRows").innerHTML=rows.map(b=>`<tr><td>${fmt(b.start_date)}<small>${b.days} day(s)</small></td><td>${escapeHtml(b.guest_name)}<small>${escapeHtml(b.property)}</small></td><td class="right amount-cell">${money(b.amount)}</td></tr>`).join("");
  $("emptyRevenue").classList.toggle("hidden",rows.length>0);
+ $("expenseRows").innerHTML=expenseRows.length?expenseRows.map(e=>`<div class="expense-item"><div><strong>${escapeHtml(e.category)}</strong><small>${fmt(e.expense_date)}</small></div><div class="expense-actions"><strong>${money(e.amount)}</strong><button type="button" class="expense-delete" data-expense-id="${e.id}" aria-label="Delete expense" title="Delete expense">Delete</button></div></div>`).join(""):"<p class=\"empty\">No expenses match these filters.</p>";
+ $("expenseRows").querySelectorAll("[data-expense-id]").forEach(button=>button.onclick=()=>deleteExpense(button.dataset.expenseId));
 }
 async function exportCsv(){
  const button=$("exportCsv");button.disabled=true;button.textContent="Preparing CSV...";
- const {data,error}=await sb.from("bookings").select("id,property,start_date,days,guest_name,phone,notes,amount,created_at,updated_at").order("start_date",{ascending:false});
+ const {data,error}=await sb.from("bookings").select("id,property,start_date,days,guest_name,phone,notes,amount,number_of_people,advance_paid,remaining_amount,created_at,updated_at").order("start_date",{ascending:false});
  if(error){toast("Could not download history: "+error.message);button.disabled=false;button.textContent="Download full history CSV ↓";return}
  const rows=data||[];
- const dataRows=[["Booking ID","Start date","Property","Days","Guest","Phone","Additional info","Amount","Created at","Updated at"],...rows.map(b=>[b.id,b.start_date,b.property,b.days,b.guest_name,b.phone||"",b.notes||"",b.amount,b.created_at||"",b.updated_at||""])];
+ const dataRows=[["Booking ID","Start date","Property","Days","Guest","Number of people","Phone","Additional info","Amount","Advance paid","Remaining amount","Created at","Updated at"],...rows.map(b=>[b.id,b.start_date,b.property,b.days,b.guest_name,b.number_of_people??"",b.phone||"",b.notes||"",b.amount,b.advance_paid??"",b.remaining_amount??"",b.created_at||"",b.updated_at||""])];
  const csv=dataRows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="nilavu-homestay-booking-history.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
@@ -107,7 +133,27 @@ $("prevMonth").onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);renderCalen
 $("clearFilters").onclick=()=>{$("monthFilter").value="";$("propertyFilter").value="All";$("fromDate").value="";$("toDate").value="";renderRevenue()};
 $("exportCsv").onclick=exportCsv;$("bookingForm").addEventListener("submit",saveBooking);$("deleteBooking").onclick=deleteBooking;
 ["closeModal","cancelModal"].forEach(id=>$(id).onclick=closeModal);$("bookingModal").addEventListener("click",e=>{if(e.target===$("bookingModal"))closeModal()});
+
+function syncFullyPaid(){
+ if(!$("fullyPaid").checked)return;
+ const amount=Number($("amount").value)||0;
+ $("advancePaid").value=amount?String(amount):"";
+ $("remainingAmount").value="0";
+}
+$("fullyPaid").addEventListener("change",syncFullyPaid);
+$("amount").addEventListener("input",()=>{if($("fullyPaid").checked)syncFullyPaid()});
+const cleaningChargeDefaults={"Cleaning charge GF":500,"Cleaning charge FF":400,"Outside cleaning":1000,"Daily cleaning charge":2000};
+$("expenseCategory").addEventListener("change",()=>{$("expenseAmount").value=cleaningChargeDefaults[$("expenseCategory").value]||""});
+$("expenseForm").addEventListener("submit",async e=>{
+ e.preventDefault();setError("expenseError","");
+ const category=$("expenseCategory").value,expenseDate=$("expenseDate").value,amount=Number($("expenseAmount").value);
+ if(!category||!expenseDate||amount<0||!Number.isFinite(amount)){setError("expenseError","Enter a category, date, and valid amount.");return}
+ const {error}=await sb.from("expenses").insert({category,expense_date:expenseDate,amount});
+ if(error){setError("expenseError",error.message);return}
+ $("expenseCategory").value="Cleaning charge GF";$("expenseAmount").value="500";$("expenseDate").value=iso(new Date());toast("Expense saved");await loadExpenses();
+});
 initMonthFilter();
+$("expenseDate").value=iso(new Date());
 
 const savedTheme=localStorage.getItem("bnb-theme");
 const preferredTheme=savedTheme||(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
