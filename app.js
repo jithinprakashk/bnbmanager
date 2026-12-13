@@ -104,8 +104,8 @@ async function deleteExpense(id){
  await loadExpenses();toast("Expense deleted");
 }
 function renderRevenue(){
- const rows=filtered();const bookingTotal=rows.reduce((s,b)=>s+Number(b.amount||0),0);const expenseRows=filteredExpenses();const expenseTotal=expenseRows.reduce((s,e)=>s+Number(e.amount||0),0);
- $("totalAmount").textContent=money(bookingTotal);$("expenseTotal").textContent=money(expenseTotal);$("netRevenue").textContent=money(bookingTotal-expenseTotal);$("bookingCount").textContent=rows.length;
+ const rows=filtered();const bookingTotal=rows.reduce((s,b)=>s+Number(b.amount||0),0);const advanceTotal=rows.reduce((s,b)=>s+Math.min(Number(b.advance_paid||0),Number(b.amount||0)),0);const pendingTotal=rows.reduce((s,b)=>{const remaining=b.remaining_amount!=null?Number(b.remaining_amount):Math.max(Number(b.amount||0)-Number(b.advance_paid||0),0);return s+Math.max(remaining,0)},0);const expenseRows=filteredExpenses();const expenseTotal=expenseRows.reduce((s,e)=>s+Number(e.amount||0),0);
+ $("totalAmount").textContent=money(bookingTotal);$("advanceTotal").textContent=money(advanceTotal);$("pendingTotal").textContent=money(pendingTotal);$("expenseTotal").textContent=money(expenseTotal);$("netRevenue").textContent=money(bookingTotal-expenseTotal);$("bookingCount").textContent=rows.length;
  $("revenueRows").innerHTML=rows.map(b=>`<tr><td>${fmt(b.start_date)}<small>${b.days} day(s)</small></td><td>${escapeHtml(b.guest_name)}<small>${escapeHtml(b.property)}</small></td><td class="right amount-cell">${money(b.amount)}</td></tr>`).join("");
  $("emptyRevenue").classList.toggle("hidden",rows.length>0);
  $("expenseRows").innerHTML=expenseRows.length?expenseRows.map(e=>`<div class="expense-item"><div><strong>${escapeHtml(e.category)}</strong><small>${fmt(e.expense_date)}</small></div><div class="expense-actions"><strong>${money(e.amount)}</strong><button type="button" class="expense-delete" data-expense-id="${e.id}" aria-label="Delete expense" title="Delete expense">Delete</button></div></div>`).join(""):"<p class=\"empty\">No expenses match these filters.</p>";
