@@ -1,4 +1,4 @@
-# B&B Manager
+# Nilavu Homestay Booking Manager
 
 A mobile-friendly two-page booking and revenue manager based on the calendar-first layout of the supplied Gym Attendance app.
 
