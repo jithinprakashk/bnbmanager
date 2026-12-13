@@ -85,10 +85,16 @@ function renderRevenue(){
  $("revenueRows").innerHTML=rows.map(b=>`<tr><td>${fmt(b.start_date)}<small>${b.days} day(s)</small></td><td>${escapeHtml(b.guest_name)}<small>${escapeHtml(b.property)}</small></td><td class="right amount-cell">${money(b.amount)}</td></tr>`).join("");
  $("emptyRevenue").classList.toggle("hidden",rows.length>0);
 }
-function exportCsv(){
- const rows=filtered(),data=[["Start date","Guest","Property","Days","Phone","Amount","Additional info"],...rows.map(b=>[b.start_date,b.guest_name,b.property,b.days,b.phone||"",b.amount,b.notes||""])];
- const csv=data.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="bnb-bookings.csv";a.click();URL.revokeObjectURL(a.href);
+async function exportCsv(){
+ const button=$("exportCsv");button.disabled=true;button.textContent="Preparing CSV...";
+ const {data,error}=await sb.from("bookings").select("id,property,start_date,days,guest_name,phone,notes,amount,created_at,updated_at").order("start_date",{ascending:false});
+ if(error){toast("Could not download history: "+error.message);button.disabled=false;button.textContent="Download full history CSV ↓";return}
+ const rows=data||[];
+ const dataRows=[["Booking ID","Start date","Property","Days","Guest","Phone","Additional info","Amount","Created at","Updated at"],...rows.map(b=>[b.id,b.start_date,b.property,b.days,b.guest_name,b.phone||"",b.notes||"",b.amount,b.created_at||"",b.updated_at||""])];
+ const csv=dataRows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="nilavu-homestay-booking-history.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+ button.disabled=false;button.textContent="Download full history CSV ↓";toast(`Downloaded ${rows.length} booking(s)`);
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();setError("loginError","");if(!configured){setError("loginError","Supabase is not configured yet. Add your project URL and anon key in config.js.");return}
  const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){setError("loginError",error.message);return}
